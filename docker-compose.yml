@@ -1,0 +1,102 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: event_booking_app
+    working_dir: /var/www
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - event_network
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: event_booking_postgres
+    environment:
+      POSTGRES_DB: event_ticket_booking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d event_ticket_booking"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - event_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: event_booking_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - event_network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: event_booking_queue
+    working_dir: /var/www
+    command: php artisan queue:work redis --sleep=3 --tries=3 --backoff=5,15,30
+    volumes:
+      - .:/var/www
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - event_network
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: event_booking_scheduler
+    working_dir: /var/www
+    command: php artisan schedule:work
+    volumes:
+      - .:/var/www
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - event_network
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: event_booking_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - event_network
+
+volumes:
+  pgdata:
+
+networks:
+  event_network:
+    driver: bridge
