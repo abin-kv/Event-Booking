@@ -8,10 +8,10 @@ use App\DTOs\Event\CreateEventDTO;
 use App\DTOs\Event\EventFilterDTO;
 use App\DTOs\Event\UpdateEventDTO;
 use App\Enums\EventStatus;
+use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Models\User;
 use finfo;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -29,16 +29,22 @@ class EventService
     ];
 
     /**
-     * @return LengthAwarePaginator<int, Event>
+     * Returns the paginated JSON payload (data, links, meta) as a plain array.
+     *
+     * Only plain arrays are cached: the cache config blocks unserialising PHP
+     * objects (serializable_classes = false), so caching a paginator of models
+     * comes back as __PHP_Incomplete_Class.
+     *
+     * @return array<string, mixed>
      */
-    public function listPublished(EventFilterDTO $filter): LengthAwarePaginator
+    public function listPublished(EventFilterDTO $filter): array
     {
         $rawVersion = Cache::get('events:cache:version', 1);
         $version = is_numeric($rawVersion) ? (int) $rawVersion : 1;
         $cacheKey = "events:published:v{$version}:".$filter->toCacheKey();
 
-        /** @var LengthAwarePaginator<int, Event> $paginator */
-        $paginator = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($filter): LengthAwarePaginator {
+        /** @var array<string, mixed> $payload */
+        $payload = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($filter): array {
             $query = Event::query()
                 ->with('organiser')
                 ->where('status', EventStatus::Published)
@@ -70,10 +76,12 @@ class EventService
                 $query->where('price', '<=', $filter->maxPrice);
             }
 
-            return $query->paginate(perPage: $filter->perPage, page: $filter->page);
+            $paginator = $query->paginate(perPage: $filter->perPage, page: $filter->page);
+
+            return EventResource::collection($paginator)->response()->getData(true);
         });
 
-        return $paginator;
+        return $payload;
     }
 
     public function create(User $organiser, CreateEventDTO $dto): Event

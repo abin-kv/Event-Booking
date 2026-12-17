@@ -15,7 +15,6 @@ use App\Models\User;
 use App\Services\EventService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -27,11 +26,9 @@ class EventController extends Controller
         private readonly EventService $eventService,
     ) {}
 
-    public function index(ListEventsRequest $request): AnonymousResourceCollection
+    public function index(ListEventsRequest $request): JsonResponse
     {
-        $events = $this->eventService->listPublished($request->toDto());
-
-        return EventResource::collection($events);
+        return response()->json($this->eventService->listPublished($request->toDto()));
     }
 
     public function store(StoreEventRequest $request): JsonResponse
