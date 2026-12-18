@@ -7,14 +7,13 @@ namespace App\Services;
 use App\DTOs\Waitlist\JoinWaitlistDTO;
 use App\Enums\EventStatus;
 use App\Enums\WaitlistStatus;
-use App\Mail\WaitlistSpotAvailableMail;
+use App\Events\WaitlistSpotAvailable;
 use App\Models\Event;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class WaitlistService
@@ -134,8 +133,7 @@ class WaitlistService
 
                 $locked->load(['user', 'event']);
 
-                Mail::to($locked->user->email)
-                    ->queue((new WaitlistSpotAvailableMail($locked))->afterCommit());
+                WaitlistSpotAvailable::dispatch($locked);
 
                 return true;
             }, 3);

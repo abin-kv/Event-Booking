@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\PaymentWebhookController;
+use App\Http\Controllers\Api\SalesReportController;
 use App\Http\Controllers\Api\WaitlistController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
@@ -62,5 +63,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         ->middleware(EnsureUserIsAdmin::class)
         ->group(function (): void {
             Route::get('/reports/summary', [AdminReportController::class, 'summary']);
+
+            // Queued CSV sales report: request, poll, download
+            Route::post('/events/{event}/sales-reports', [SalesReportController::class, 'store'])->whereNumber('event');
+            Route::get('/sales-reports/{salesReport}', [SalesReportController::class, 'show'])->whereNumber('salesReport');
+            Route::get('/sales-reports/{salesReport}/download', [SalesReportController::class, 'download'])->whereNumber('salesReport');
         });
 });

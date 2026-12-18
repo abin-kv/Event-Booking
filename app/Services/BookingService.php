@@ -8,7 +8,7 @@ use App\DTOs\Booking\HoldBookingDTO;
 use App\DTOs\Booking\PaymentWebhookDTO;
 use App\Enums\BookingStatus;
 use App\Enums\EventStatus;
-use App\Mail\BookingConfirmedMail;
+use App\Events\BookingConfirmed;
 use App\Models\Booking;
 use App\Models\Event;
 use App\Models\User;
@@ -16,7 +16,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -174,8 +173,7 @@ class BookingService
 
             $booking->load(['user', 'event']);
 
-            Mail::to($booking->user->email)
-                ->queue((new BookingConfirmedMail($booking))->afterCommit());
+            BookingConfirmed::dispatch($booking);
 
             return $booking;
         }, 3);

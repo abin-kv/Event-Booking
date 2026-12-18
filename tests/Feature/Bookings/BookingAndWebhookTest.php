@@ -89,7 +89,7 @@ class BookingAndWebhookTest extends TestCase
     }
 
     #[Test]
-    public function payment_webhook_verifies_hmac_signature_confirms_booking_and_queues_email(): void
+    public function payment_webhook_verifies_hmac_signature_confirms_booking_and_sends_email(): void
     {
         Mail::fake();
 
@@ -121,7 +121,7 @@ class BookingAndWebhookTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.status', BookingStatus::Confirmed->value);
 
-        Mail::assertQueued(BookingConfirmedMail::class, function (BookingConfirmedMail $mail) use ($attendee): bool {
+        Mail::assertSent(BookingConfirmedMail::class, function (BookingConfirmedMail $mail) use ($attendee): bool {
             return $mail->hasTo($attendee->email);
         });
     }

@@ -59,11 +59,11 @@ class WaitlistAndAdminReportTest extends TestCase
             'status' => WaitlistStatus::Notified->value,
         ]);
 
-        Mail::assertQueued(WaitlistSpotAvailableMail::class, function (WaitlistSpotAvailableMail $mail) use ($firstInLine): bool {
+        Mail::assertSent(WaitlistSpotAvailableMail::class, function (WaitlistSpotAvailableMail $mail) use ($firstInLine): bool {
             return $mail->hasTo($firstInLine->email);
         });
 
-        Mail::assertNotQueued(WaitlistSpotAvailableMail::class, function (WaitlistSpotAvailableMail $mail) use ($secondInLine): bool {
+        Mail::assertNotSent(WaitlistSpotAvailableMail::class, function (WaitlistSpotAvailableMail $mail) use ($secondInLine): bool {
             return $mail->hasTo($secondInLine->email);
         });
     }
